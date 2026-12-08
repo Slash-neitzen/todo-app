@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>To-Do List</title>
 <meta name="claude:search" content="An installable, offline-capable advanced to-do list web app with lists, subtasks, notes, due dates, priorities, repeating tasks, a focus timer and a weekly insights chart. Includes list, kanban board and month or week calendar views with drag-to-reschedule, reminders, hashtags, bulk editing, a command palette, starred tasks, due times, CSV and calendar export, and an AI day planner. Tasks sync to the signed-in account, and AI can turn a typed sentence into a task or suggest subtasks; voice input is supported. It looks like a ruled task sheet on a stone background with brick-red accents. Also known as a task manager, productivity planner or todo app.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#c8371e">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="To-Do">
@@ -27,6 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Gro
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -294,6 +296,22 @@ dialog.pal{padding:0;width:min(560px,94vw);top:12vh;margin-top:0}
 <div class="bulk" id="bulk" hidden><b id="bulkN">0 selected</b><button data-b="all">Select all</button><button data-b="done">Mark done</button><button data-b="star">Star</button><select id="bulkList" data-b="list" aria-label="Move to list"></select><input type="date" data-b="due" aria-label="Set due date"><button data-b="del" class="warn">Delete</button><button data-b="x">Cancel</button></div>
 <div class="rbar" id="rbar" role="alert" hidden><span id="rtext"></span><button data-r="done">Mark done</button><button data-r="snooze">Snooze 10 min</button><button data-r="x">Dismiss</button></div>
 <dialog class="pal" id="pal"><input id="palIn" placeholder="Type a command or search tasks…" aria-label="Command"><ul id="palList" role="listbox"></ul></dialog>
+<style>
+.toast,.bulk{bottom:calc(16px + env(safe-area-inset-bottom))!important}.focus{bottom:calc(16px + env(safe-area-inset-bottom))}.rbar{top:calc(12px + env(safe-area-inset-top))}
+dialog.ios{width:min(420px,94vw)}
+.ios ol{list-style:none;margin:14px 0 4px;padding:0;display:grid;gap:14px}
+.ios li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.ios li>span:first-child{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--acc)}
+.ios svg{width:20px;height:20px;vertical-align:-4px;color:#0a84ff}
+.ios .where{font-size:13px;color:var(--mute)}
+</style>
+<dialog class="ios" id="iosDlg" aria-labelledby="iosT"><h2 id="iosT">Install on your iPhone or iPad</h2><p>Add the app to your Home Screen. It opens full screen and works offline.</p>
+<ol>
+<li><span>1</span><span>Tap the Share button <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share icon"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 00-1 1v8a1 1 0 001 1h14a1 1 0 001-1v-8a1 1 0 00-1-1h-1"/></svg><br><span class="where" id="iosWhere">at the bottom of Safari</span></span></li>
+<li><span>2</span><span>Scroll down and tap <b>Add to Home Screen</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></li>
+<li><span>3</span><span>Tap <b>Add</b> in the top corner. The To-Do icon appears on your Home Screen.</span></li>
+</ol>
+<div class="dbtns"><button class="btn" id="iosOk">Got it</button></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button class="link" id="undo">Undo</button></div>
 
 <script>
@@ -799,7 +817,12 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if((location.protocol==='https:'||location.hostname==='localhost')&&!(window.claude&&claude.use)&&'serviceWorker' in navigator){
   try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-  if(!standalone&&isIOS){ib.textContent='Install app';ib.hidden=false;ib.onclick=()=>toast('On iPhone or iPad: tap Share, then “Add to Home Screen”',false)}}
+  if(!standalone&&isIOS){ib.textContent='Install app';ib.hidden=false;ib.onclick=iosGuide;
+    if(!load('todo.iosguide.v1'))setTimeout(()=>{store('todo.iosguide.v1',1);iosGuide()},2500)}}
+function iosGuide(){const d=$('#iosDlg');const iPad=/ipad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('#iosWhere').textContent=iPad?'at the top right of Safari':(/crios|fxios/i.test(navigator.userAgent)?'in the browser toolbar or ⋯ menu':'at the bottom of Safari');
+  try{d.showModal()}catch(e){d.setAttribute('open','')}}
+$('#iosOk').addEventListener('click',()=>$('#iosDlg').close());
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;ib.textContent='Install app';ib.hidden=false;
   ib.onclick=async()=>{const p=deferredPrompt;if(!p)return;deferredPrompt=null;p.prompt();try{const c=await p.userChoice;if(c.outcome==='accepted')ib.hidden=true}catch(e){}}});
 addEventListener('appinstalled',()=>{ib.hidden=true;toast('App installed',false)});
