@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>To-Do List</title>
-<meta name="claude:search" content="An advanced to-do list web app with lists, subtasks, notes, due dates, priorities, repeating tasks, a focus timer and a weekly insights chart. Includes list, kanban board and month or week calendar views with drag-to-reschedule, reminders, hashtags, bulk editing, a command palette, starred tasks, due times, CSV and calendar export, and an AI day planner. Tasks sync to the signed-in account, and AI can turn a typed sentence into a task or suggest subtasks; voice input is supported. It looks like a ruled task sheet on a stone background with brick-red accents. Also known as a task manager, productivity planner or todo app.">
+<meta name="claude:search" content="An installable, offline-capable advanced to-do list web app with lists, subtasks, notes, due dates, priorities, repeating tasks, a focus timer and a weekly insights chart. Includes list, kanban board and month or week calendar views with drag-to-reschedule, reminders, hashtags, bulk editing, a command palette, starred tasks, due times, CSV and calendar export, and an AI day planner. Tasks sync to the signed-in account, and AI can turn a typed sentence into a task or suggest subtasks; voice input is supported. It looks like a ruled task sheet on a stone background with brick-red accents. Also known as a task manager, productivity planner or todo app.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8371e">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="To-Do">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -785,6 +792,22 @@ if(window.claude&&claude.use){
     d.onPartial(({text})=>{if(!$('#newText').value)$('#newText').placeholder=text});
     d.onState(({state})=>{micOn=state==='listening';b.classList.toggle('live',micOn);b.setAttribute('aria-label',micOn?'Stop listening':'Speak a task')})}).catch(()=>{});
 }else setSync('','Saved in this browser');
+
+/* ---------- installable app (PWA) ---------- */
+let deferredPrompt=null;const ib=$('#installBtn');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if((location.protocol==='https:'||location.hostname==='localhost')&&!(window.claude&&claude.use)&&'serviceWorker' in navigator){
+  try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+  if(!standalone&&isIOS){ib.textContent='Install app';ib.hidden=false;ib.onclick=()=>toast('On iPhone or iPad: tap Share, then “Add to Home Screen”',false)}}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;ib.textContent='Install app';ib.hidden=false;
+  ib.onclick=async()=>{const p=deferredPrompt;if(!p)return;deferredPrompt=null;p.prompt();try{const c=await p.userChoice;if(c.outcome==='accepted')ib.hidden=true}catch(e){}}});
+addEventListener('appinstalled',()=>{ib.hidden=true;toast('App installed',false)});
+addEventListener('offline',()=>{if(mode==='local')setSync('err','Offline, still saved on this device')});
+addEventListener('online',()=>{if(mode==='local')setSync('','Saved in this browser')});
+const qp=new URLSearchParams(location.search);
+if(['list','board','cal'].includes(qp.get('view'))){view=qp.get('view');render()}
+if(qp.has('new'))setTimeout(()=>$('#newText').focus(),300);
 }
 </script>
 </body>
