@@ -310,12 +310,8 @@ const norm=t=>({id:String(t.id||uid()),text:String(t.text||'Untitled').slice(0,2
 /* ---------- state ---------- */
 let localTasks=load(KEY),lists=load(LKEY),prefs=load(PKEY)||{};
 if(!Array.isArray(lists)||!lists.length)lists=['Personal','College','Work'];
-if(!Array.isArray(localTasks))localTasks=[
-  {text:'Finish the DBMS lab record',due:today(),pri:3,list:'College',notes:'Experiments 6 to 8 still to write up.',subs:[{text:'Experiment 6',done:true},{text:'Experiment 7'},{text:'Experiment 8'}],sample:true},
-  {text:'Push project code to GitHub',due:addDays(1),pri:2,list:'Work',sample:true},
-  {text:'Revise OS scheduling notes',due:addDays(3),pri:1,list:'College',rep:'weekly',sample:true},
-  {text:'Buy printer paper',pri:2,list:'Personal',done:true,doneAt:Date.now(),sample:true}];
-localTasks=localTasks.map(norm);
+if(!Array.isArray(localTasks))localTasks=[];
+localTasks=localTasks.filter(t=>t&&!t.sample).map(norm);
 let tasks=localTasks.slice(),mode='local';
 let calMode=prefs.calMode==='week'?'week':'month',pendingTime='',selMode=false,selected=new Set();
 let view=['list','board','cal'].includes(prefs.view)?prefs.view:'list',calMonth=today().slice(0,7),calSel=today(),DL=null;
